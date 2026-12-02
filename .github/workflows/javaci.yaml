@@ -1,0 +1,38 @@
+name: Java CI
+
+on: [push, pull_request]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Compile Java files
+        run: |
+          mkdir -p bin
+          find . -name "*.java" > sources.txt
+          echo "Found Java files:"
+          cat sources.txt
+          javac -d bin @sources.txt
+
+      - name: Run tests
+        run: |
+          echo "Compiled classes in bin/:"
+          find bin -name "*.class"
+          CLASS_FILE=$(find bin -iname "*test*.class" | head -n 1)
+          if [ -z "$CLASS_FILE" ]; then
+            echo "ERROR: No test class found in bin/. Make sure your test .java file is committed and pushed."
+            exit 1
+          fi
+          MAIN_CLASS=$(echo "$CLASS_FILE" | sed 's|^bin/||; s|\.class$||; s|/|.|g')
+          echo "Running main class: $MAIN_CLASS"
+          java -cp bin "$MAIN_CLASS"
